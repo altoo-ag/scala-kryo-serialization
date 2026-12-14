@@ -100,5 +100,7 @@ class DefaultKryoInitializer {
     // (they are immutable and fail when being filled on read) - kryo 5.7 provides dedicated serializers
     UnmodifiableCollectionSerializers.addDefaultSerializers(kryo)
     SynchronizedCollectionSerializers.addDefaultSerializers(kryo)
+    // ConcurrentHashMap.KeySetView is not registered: its kryo serializer (5.7+) NPEs for plain map.keySet()
+    // views (null mapped value) - see https://github.com/EsotericSoftware/kryo/issues/1580
   }
 }
