@@ -35,7 +35,7 @@ import scala.collection.mutable.Map as MMap
 class ScalaMutableMapSerializer extends Serializer[MMap[?, ?]] {
 
   override def read(kryo: Kryo, input: Input, typ: Class[? <: MMap[?, ?]]): MMap[?, ?] = {
-    val len = input.readInt(true)
+    val len = input.clampSize(input.readInt(true))
     val coll = kryo.newInstance(typ).empty.asInstanceOf[MMap[Any, Any]]
     coll.sizeHint(len)
     var i = 0
@@ -72,7 +72,7 @@ class ScalaImmutableMapSerializer extends Serializer[IMap[?, ?]](false, true) {
   }
 
   override def read(kryo: Kryo, input: Input, typ: Class[? <: IMap[?, ?]]): IMap[?, ?] = {
-    val len = input.readInt(true)
+    val len = input.clampSize(input.readInt(true))
 
     val emptyMap = emptyMapOf(typ, kryo)
     if (len == 0) {
@@ -105,7 +105,7 @@ class ScalaImmutableMapSerializer extends Serializer[IMap[?, ?]](false, true) {
 
 class ScalaImmutableAbstractMapSerializer extends Serializer[IMap[?, ?]](false, true) {
   override def read(kryo: Kryo, input: Input, typ: Class[? <: IMap[?, ?]]): IMap[?, ?] = {
-    val len = input.readInt(true)
+    val len = input.clampSize(input.readInt(true))
 
     if (len == 0) {
       IMap.empty
@@ -140,7 +140,7 @@ class ScalaSortedMapSerializer extends Serializer[SortedMap[?, ?]](false, true) 
   private var constructorCache = IMap[Class[?], Constructor[?]]()
 
   override def read(kryo: Kryo, input: Input, typ: Class[? <: SortedMap[?, ?]]): SortedMap[?, ?] = {
-    val len = input.readInt(true)
+    val len = input.clampSize(input.readInt(true))
     implicit val mapOrdering: Ordering[Any] = kryo.readClassAndObject(input).asInstanceOf[scala.math.Ordering[Any]]
     val emptyMap: SortedMap[Any, Any] = {
       val constructor = constructorCache.getOrElse(typ, {
