@@ -4,10 +4,10 @@ import sbtrelease.ReleasePlugin.autoImport.ReleaseTransformations._
 // Basics
 
 // note: keep in sync to pekko https://github.com/apache/pekko/blob/main/project/Dependencies.scala
-val mainScalaVersion = "3.3.8"
+val mainScalaVersion = "3.3.9"
 val secondaryScalaVersions = Seq("2.13.18")
 
-val kryoVersion = "5.6.2"
+val kryoVersion = "5.7.1"
 enablePlugins(ReleasePlugin)
 addCommandAlias("validatePullRequest", ";+testFull")
 
@@ -29,15 +29,15 @@ lazy val core: Project = project.in(file("core"))
 // Dependencies
 lazy val coreDeps = Seq(
   "com.esotericsoftware.kryo" % "kryo5" % kryoVersion,
-  "com.typesafe" % "config" % "1.4.3",
-  "at.yawk.lz4" % "lz4-java" % "1.10.2",
+  "com.typesafe" % "config" % "1.4.10",
+  "at.yawk.lz4" % "lz4-java" % "1.16.0",
   "org.scala-lang.modules" %% "scala-collection-compat" % "2.14.0",
-  "org.slf4j" % "slf4j-api" % "2.0.17",
-  "org.slf4j" % "log4j-over-slf4j" % "2.0.17")
+  "org.slf4j" % "slf4j-api" % "2.0.20",
+  "org.slf4j" % "log4j-over-slf4j" % "2.0.20")
 
 lazy val testingDeps = Seq(
-  "org.scalatest" %% "scalatest" % "3.2.19" % Test,
-  "ch.qos.logback" % "logback-classic" % "1.5.16" % Test)
+  "org.scalatest" %% "scalatest" % "3.2.20" % Test,
+  "ch.qos.logback" % "logback-classic" % "1.6.8" % Test)
 
 // Settings
 lazy val commonSettings: Seq[Setting[?]] = Seq(
