@@ -50,4 +50,19 @@ class BasicSerializationTest extends AnyFlatSpec with Matchers {
     val deserialized = serializer.deserialize[Int](serialized)
     deserialized shouldBe util.Success(5)
   }
+
+  it should "serialize and deserialize unmodifiable and synchronized java collections" in {
+    val map = new java.util.HashMap[String, Int]()
+    map.put("a", 1)
+    map.put("b", 2)
+    val unmodifiableList = java.util.Collections.unmodifiableList(java.util.Arrays.asList("a", "b", "c"))
+    val unmodifiableMap = java.util.Collections.unmodifiableMap(map)
+    val synchronizedMap = java.util.Collections.synchronizedMap(new java.util.HashMap[String, Int](map))
+    val unmodifiableNavigableSet = java.util.Collections.unmodifiableNavigableSet(new java.util.TreeSet[String](java.util.List.of("b", "a", "c")))
+
+    serializer.deserialize[AnyRef](serializer.serialize(unmodifiableList).get).get shouldBe unmodifiableList
+    serializer.deserialize[AnyRef](serializer.serialize(unmodifiableMap).get).get shouldBe unmodifiableMap
+    serializer.deserialize[AnyRef](serializer.serialize(synchronizedMap).get).get shouldBe synchronizedMap
+    serializer.deserialize[AnyRef](serializer.serialize(unmodifiableNavigableSet).get).get shouldBe unmodifiableNavigableSet
+  }
 }

@@ -1,7 +1,7 @@
 package io.altoo.serialization.kryo.scala
 
 import com.esotericsoftware.kryo.kryo5.{ClassResolver, ReferenceResolver}
-import com.esotericsoftware.kryo.kryo5.serializers.FieldSerializer
+import com.esotericsoftware.kryo.kryo5.serializers.{FieldSerializer, SynchronizedCollectionSerializers, UnmodifiableCollectionSerializers}
 import com.esotericsoftware.kryo.kryo5.util.{DefaultClassResolver, ListReferenceResolver, MapReferenceResolver}
 import io.altoo.serialization.kryo.scala.serializer.*
 
@@ -95,5 +95,10 @@ class DefaultKryoInitializer {
     ScalaVersionSerializers.enums(kryo)
     // Scala 3 LazyVal Serializer
     ScalaVersionSerializers.lazyVal(kryo)
+
+    // JDK collection wrappers cannot be handled by the default collection serializers
+    // (they are immutable and fail when being filled on read) - kryo 5.7 provides dedicated serializers
+    UnmodifiableCollectionSerializers.addDefaultSerializers(kryo)
+    SynchronizedCollectionSerializers.addDefaultSerializers(kryo)
   }
 }
