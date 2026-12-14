@@ -55,7 +55,8 @@ class ExplicitRegistrationTest extends AnyFlatSpec with Matchers {
     "synchronizedMap" -> Collections.synchronizedMap(new java.util.HashMap[AnyRef, AnyRef]()).getClass,
     "synchronizedSortedMap" -> Collections.synchronizedSortedMap(new java.util.TreeMap[AnyRef, AnyRef]()).getClass,
     "synchronizedNavigableSet" -> Collections.synchronizedNavigableSet(new java.util.TreeSet[AnyRef]()).getClass,
-    "synchronizedNavigableMap" -> Collections.synchronizedNavigableMap(new java.util.TreeMap[AnyRef, AnyRef]()).getClass)
+    "synchronizedNavigableMap" -> Collections.synchronizedNavigableMap(new java.util.TreeMap[AnyRef, AnyRef]()).getClass,
+  )
 
   // pins the fixed registration order applied by kryo 5.7.1 register(kryo): all 18 wrappers get
   // contiguous ids in the documented order. The absolute start depends on the preceding
@@ -94,7 +95,7 @@ class ExplicitRegistrationTest extends AnyFlatSpec with Matchers {
 
     def list(values: String*): java.util.ArrayList[String] = {
       val l = new java.util.ArrayList[String]()
-      l.addAll(java.util.Arrays.asList(values: _*))
+      l.addAll(java.util.Arrays.asList(values*))
       l
     }
 
