@@ -28,9 +28,9 @@ class CompressionSizeLimitTest extends AnyFlatSpec with Matchers {
   private def rejectHostileHeader(compressor: Transformer): Unit = {
     val compressed = compressor.toBinary(payload.getBytes("UTF-8"))
     an[IllegalArgumentException] should be thrownBy
-      compressor.fromBinary(ByteBuffer.wrap(patchSize(compressed, Int.MaxValue)))
+    compressor.fromBinary(ByteBuffer.wrap(patchSize(compressed, Int.MaxValue)))
     an[IllegalArgumentException] should be thrownBy
-      compressor.fromBinary(ByteBuffer.wrap(patchSize(compressed, -1)))
+    compressor.fromBinary(ByteBuffer.wrap(patchSize(compressed, -1)))
   }
 
   private def rejectHonestOversize(compressor: Transformer, limited: Transformer): Unit = {
@@ -55,7 +55,8 @@ class CompressionSizeLimitTest extends AnyFlatSpec with Matchers {
         |  post-serialization-transformations = lz4
         |  max-decompressed-size = 64
         |}
-        |""".stripMargin).withFallback(ConfigFactory.defaultReference())
+        |""".stripMargin,
+    ).withFallback(ConfigFactory.defaultReference())
     val serializer = new ScalaKryoSerializer(config, getClass.getClassLoader)
 
     val serialized = serializer.serialize(List(1 to 64: _*)).get
