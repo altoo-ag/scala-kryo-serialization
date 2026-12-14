@@ -29,7 +29,7 @@ import com.esotericsoftware.kryo.kryo5.{Kryo, Serializer}
 class ScalaCollectionSerializer() extends Serializer[Iterable[?]] {
 
   override def read(kryo: Kryo, input: Input, typ: Class[? <: Iterable[?]]): Iterable[?] = {
-    val len = input.readInt(true)
+    val len = input.clampSize(input.readInt(true))
     val inst = kryo.newInstance(typ)
     val coll = inst.iterableFactory.newBuilder[Any]
 

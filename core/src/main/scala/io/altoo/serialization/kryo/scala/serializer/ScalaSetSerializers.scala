@@ -30,7 +30,7 @@ class ScalaImmutableSortedSetSerializer extends Serializer[ISSet[?]](false, true
   private var class2constuctor = Map[Class[?], Constructor[?]]()
 
   override def read(kryo: Kryo, input: Input, typ: Class[? <: ISSet[?]]): ISSet[?] = {
-    val len = input.readInt(true)
+    val len = input.clampSize(input.readInt(true))
 
     // Read ordering and set it for this collection
     implicit val setOrdering: Ordering[Any] = kryo.readClassAndObject(input).asInstanceOf[scala.math.Ordering[Any]]
@@ -74,7 +74,7 @@ class ScalaImmutableSortedSetSerializer extends Serializer[ISSet[?]](false, true
 class ScalaImmutableSetSerializer extends Serializer[ISet[?]](false, true) {
 
   override def read(kryo: Kryo, input: Input, typ: Class[? <: ISet[?]]): ISet[?] = {
-    val len = input.readInt(true)
+    val len = input.clampSize(input.readInt(true))
     val emptySet: ISet[Any] = kryo.newInstance(typ).asInstanceOf[ISet[Any]].empty
     if (len == 0) {
       emptySet
@@ -102,7 +102,7 @@ class ScalaImmutableSetSerializer extends Serializer[ISet[?]](false, true) {
 class ScalaImmutableAbstractSetSerializer extends Serializer[ISet[?]](false, true) {
 
   override def read(kryo: Kryo, input: Input, typ: Class[? <: ISet[?]]): ISet[?] = {
-    val len = input.readInt(true)
+    val len = input.clampSize(input.readInt(true))
     if (len == 0) {
       Set.empty
     } else {
@@ -130,7 +130,7 @@ class ScalaMutableSortedSetSerializer extends Serializer[MSSet[?]] {
   private var class2constuctor = Map[Class[?], Constructor[?]]()
 
   override def read(kryo: Kryo, input: Input, typ: Class[? <: MSSet[?]]): MSSet[?] = {
-    val len = input.readInt(true)
+    val len = input.clampSize(input.readInt(true))
     // Read ordering and set it for this collection
     implicit val setOrdering: Ordering[Any] = kryo.readClassAndObject(input).asInstanceOf[scala.math.Ordering[Any]]
     val emptySet: MSSet[Any] = {
@@ -173,7 +173,7 @@ class ScalaMutableSortedSetSerializer extends Serializer[MSSet[?]] {
 class ScalaMutableSetSerializer extends Serializer[MSet[?]] {
 
   override def read(kryo: Kryo, input: Input, typ: Class[? <: MSet[?]]): MSet[?] = {
-    val len = input.readInt(true)
+    val len = input.clampSize(input.readInt(true))
     val set: MSet[Any] = kryo.newInstance(typ).asInstanceOf[MSet[Any]].empty
     set.sizeHint(len)
     var i = 0
