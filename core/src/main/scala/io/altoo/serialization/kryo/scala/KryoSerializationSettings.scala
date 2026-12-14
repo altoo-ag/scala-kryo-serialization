@@ -34,6 +34,7 @@ class KryoSerializationSettings(val config: Config) {
   val encryptionSettings: Option[EncryptionSettings] = if (config.hasPath("encryption")) Some(new EncryptionSettings(config)) else None
 
   val postSerTransformations: String = config.getString("post-serialization-transformations")
+  val maxDecompressedSize: Int = config.getInt("max-decompressed-size")
   val resolveSubclasses: Boolean = config.getBoolean("resolve-subclasses")
   val noResolveReferenceClasses: Set[String] = config.getStringList("no-resolve-reference-classes").asScala.toSet
 

@@ -48,6 +48,7 @@ private[kryo] abstract class KryoSerializer(config: Config, classLoader: ClassLo
     log.debug("Got serializer configuration class: {}", settings.kryoInitializer)
     log.debug("Got encryption settings: {}", settings.encryptionSettings)
     log.debug("Got transformations: {}", settings.postSerTransformations)
+    log.debug("Got max-decompressed-size: {}", settings.maxDecompressedSize)
     log.debug("Got resolveSubclasses: {}", settings.resolveSubclasses)
     log.debug("Got serializer-cache: {}", settings.serializerCache)
   }
@@ -84,8 +85,8 @@ private[kryo] abstract class KryoSerializer(config: Config, classLoader: ClassLo
 
   private val transform: String => Option[Transformer] = {
     case "off"     => None
-    case "lz4"     => Some(new LZ4KryoCompressor)
-    case "deflate" => Some(new ZipKryoCompressor)
+    case "lz4"     => Some(new LZ4KryoCompressor(settings.maxDecompressedSize))
+    case "deflate" => Some(new ZipKryoCompressor(settings.maxDecompressedSize))
     case "aes"     => settings.encryptionSettings match {
         case Some(es) if es.aesMode.contains("GCM") =>
           Some(new KryoCryptographer(aesKeyProviderClass.get.getDeclaredConstructor().newInstance().aesKey(config.getConfig(configKey)), es.aesMode, es.aesIvLength))
