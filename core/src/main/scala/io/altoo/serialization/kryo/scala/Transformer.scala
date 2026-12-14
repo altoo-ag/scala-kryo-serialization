@@ -64,8 +64,14 @@ trait Transformer {
   }
 }
 
-class LZ4KryoCompressor extends Transformer {
+class LZ4KryoCompressor(maxDecompressedSize: Int) extends Transformer {
   private lazy val lz4factory = LZ4Factory.fastestInstance
+
+  private def validateSize(size: Int): Unit = {
+    if (size < 0) throw new IllegalArgumentException(s"Declared decompressed size is negative: $size")
+    if (maxDecompressedSize >= 0 && size > maxDecompressedSize)
+      throw new IllegalArgumentException(s"Declared decompressed size $size exceeds the configured limit of $maxDecompressedSize")
+  }
 
   override def toBinary(inputBuff: Array[Byte]): Array[Byte] = {
     val inputSize = inputBuff.length
@@ -104,6 +110,7 @@ class LZ4KryoCompressor extends Transformer {
   override def fromBinary(inputBuff: ByteBuffer): Array[Byte] = {
     // the first 4 bytes are the original size
     val size = inputBuff.order(ByteOrder.LITTLE_ENDIAN).getInt
+    validateSize(size)
     val lz4 = lz4factory.fastDecompressor()
     val outputBuff = new Array[Byte](size)
     lz4.decompress(inputBuff, ByteBuffer.wrap(outputBuff))
@@ -111,7 +118,13 @@ class LZ4KryoCompressor extends Transformer {
   }
 }
 
-class ZipKryoCompressor extends Transformer {
+class ZipKryoCompressor(maxDecompressedSize: Int) extends Transformer {
+
+  private def validateSize(size: Int): Unit = {
+    if (size < 0) throw new IllegalArgumentException(s"Declared decompressed size is negative: $size")
+    if (maxDecompressedSize >= 0 && size > maxDecompressedSize)
+      throw new IllegalArgumentException(s"Declared decompressed size $size exceeds the configured limit of $maxDecompressedSize")
+  }
 
   override def toBinary(inputBuff: Array[Byte]): Array[Byte] = {
     val deflater = new Deflater(Deflater.BEST_SPEED)
@@ -152,6 +165,7 @@ class ZipKryoCompressor extends Transformer {
   override def fromBinary(inputBuff: ByteBuffer): Array[Byte] = {
     val inflater = new Inflater()
     val size = inputBuff.order(ByteOrder.LITTLE_ENDIAN).getInt()
+    validateSize(size)
     val outputBuff = new Array[Byte](size)
     inflater.setInput(inputBuff)
     inflater.inflate(ByteBuffer.wrap(outputBuff))
