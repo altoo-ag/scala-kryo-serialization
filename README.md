@@ -57,7 +57,7 @@ Note that we use semantic versioning - see [semver.org](https://semver.org/).
 To use the latest stable release of scala-kryo-serialization in sbt projects you just need to add
 this dependency:
 
-`libraryDependencies += "io.altoo" %% "scala-kryo-serialization" % "1.4.0"`
+`libraryDependencies += "io.altoo" %% "scala-kryo-serialization" % "1.x.x"`
 
 #### maven projects
 
@@ -67,7 +67,7 @@ To use the official release of scala-kryo-serialization in Maven projects, pleas
     <dependency>
         <groupId>io.altoo</groupId>
         <artifactId>scala-kryo-serialization_2.13</artifactId>
-        <version>1.5.X</version>
+        <version>1.x.x</version>
     </dependency>
 ```
 
@@ -200,6 +200,29 @@ And register the custom initializer in your `application.conf` by overriding
     scala-kryo-serialization.kryo-initializer = "com.example.XyzKryoInitializer"
 
 To configure the field serializer a serializer factory can be used as described here: https://github.com/EsotericSoftware/kryo#serializer-factories
+
+Unmodifiable and synchronized JDK collections
+---------------------------------------------
+
+JDK collections wrapped with `Collections.unmodifiable*` and `Collections.synchronized*` (including their
+navigable variants) cannot be serialized with Kryo's default collection serializers. Since Kryo 5.7 dedicated
+serializers exist and the default initializer registers them for the `default`, `incremental` and `automatic`
+id-strategies - no configuration required since default serializers do not consume registration ids.
+
+With `id-strategy = "explicit"` the wrapper classes have to be registered explicitly in a custom initializer's
+`postInit`:
+
+```scala
+class XyzKryoInitializer extends DefaultKryoInitializer {
+  override def postInit(kryo: ScalaKryo): Unit = {
+    UnmodifiableCollectionSerializers.register(kryo)
+    SynchronizedCollectionSerializers.register(kryo)
+  }
+}
+```
+
+Use the `register(kryo)` variant since it registers the wrapper classes in a fixed order, keeping
+registration ids stable across JDK versions (unlike the deprecated `registerSerializers`).
 
 How to configure and customize encryption
 -----------------------------------------
