@@ -5,7 +5,7 @@ import org.scalatest.Inside
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 import scala.annotation.nowarn
-import java.nio.ByteBuffer
+import java.nio.{ByteBuffer, ByteOrder}
 import scala.collection.{immutable, mutable}
 import scala.collection.immutable.{HashMap, TreeMap}
 
@@ -209,5 +209,26 @@ abstract class TransformationSerializationTest(name: String, testConfig: String)
 
     val bufferDeserialized = serializer.deserialize[mutable.TreeSet[String]](bb)
     bufferDeserialized shouldBe util.Success(tm)
+  }
+
+  it should "not change the byte order of the caller's buffer" in {
+    val tm = TreeMap[String, Any]("foo" -> 123.3, "bar" -> "text")
+
+    // JDK default order must survive the roundtrip: transformers used to flip buffers to little-endian
+    val bigEndian = ByteBuffer.allocate(65536)
+    serializer.serialize(tm, bigEndian) shouldBe a[util.Success[?]]
+    bigEndian.order() shouldBe ByteOrder.BIG_ENDIAN
+    bigEndian.flip()
+    serializer.deserialize[TreeMap[String, Any]](bigEndian) shouldBe util.Success(tm)
+    bigEndian.order() shouldBe ByteOrder.BIG_ENDIAN
+
+    // little-endian is the hostile case: headers must be decoded with their pinned order and
+    // writing must leave the caller's buffer order untouched
+    val littleEndian = ByteBuffer.allocate(65536).order(ByteOrder.LITTLE_ENDIAN)
+    serializer.serialize(tm, littleEndian) shouldBe a[util.Success[?]]
+    littleEndian.order() shouldBe ByteOrder.LITTLE_ENDIAN
+    littleEndian.flip()
+    serializer.deserialize[TreeMap[String, Any]](littleEndian) shouldBe util.Success(tm)
+    littleEndian.order() shouldBe ByteOrder.LITTLE_ENDIAN
   }
 }

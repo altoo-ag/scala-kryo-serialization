@@ -1,6 +1,6 @@
 package io.altoo.serialization.kryo.scala
 
-import java.nio.{ByteBuffer, ByteOrder}
+import java.nio.ByteBuffer
 import java.security.SecureRandom
 import java.util.zip.{Deflater, Inflater}
 import javax.crypto.Cipher
@@ -62,6 +62,29 @@ trait Transformer {
     inputBuff.get(in)
     fromBinary(in)
   }
+
+  // Headers are encoded with explicit byte arithmetic: ByteBuffer.order(...) reconfigures the buffer
+  // itself, which must not be done to caller-owned buffers, and a fixed order pins the wire format
+  // independent of whatever order a caller's buffer happens to carry.
+  protected def putIntLE(buff: ByteBuffer, value: Int): Unit = {
+    buff.put((value & 0xFF).toByte)
+    buff.put((value >> 8 & 0xFF).toByte)
+    buff.put((value >> 16 & 0xFF).toByte)
+    buff.put((value >> 24 & 0xFF).toByte)
+  }
+
+  protected def getIntLE(buff: ByteBuffer): Int =
+    (buff.get & 0xFF) | ((buff.get & 0xFF) << 8) | ((buff.get & 0xFF) << 16) | ((buff.get & 0xFF) << 24)
+
+  protected def putIntBE(buff: ByteBuffer, value: Int): Unit = {
+    buff.put((value >> 24 & 0xFF).toByte)
+    buff.put((value >> 16 & 0xFF).toByte)
+    buff.put((value >> 8 & 0xFF).toByte)
+    buff.put((value & 0xFF).toByte)
+  }
+
+  protected def getIntBE(buff: ByteBuffer): Int =
+    ((buff.get & 0xFF) << 24) | ((buff.get & 0xFF) << 16) | ((buff.get & 0xFF) << 8) | (buff.get & 0xFF)
 }
 
 class LZ4KryoCompressor(maxDecompressedSize: Int) extends Transformer {
@@ -94,7 +117,7 @@ class LZ4KryoCompressor(maxDecompressedSize: Int) extends Transformer {
     val inputSize = inputBuff.length
     val lz4 = lz4factory.fastCompressor
     // encode 32 bit length in the first bytes
-    outputBuff.order(ByteOrder.LITTLE_ENDIAN).putInt(inputSize)
+    putIntLE(outputBuff, inputSize)
     try {
       lz4.compress(ByteBuffer.wrap(inputBuff), outputBuff)
     } catch {
@@ -109,7 +132,7 @@ class LZ4KryoCompressor(maxDecompressedSize: Int) extends Transformer {
 
   override def fromBinary(inputBuff: ByteBuffer): Array[Byte] = {
     // the first 4 bytes are the original size
-    val size = inputBuff.order(ByteOrder.LITTLE_ENDIAN).getInt
+    val size = getIntLE(inputBuff)
     validateSize(size)
     // the safe decompressor bounds the output by the declared size, the fast one trusts it and
     // would overflow the buffer for hostile payloads declaring less than they decompress to
@@ -154,7 +177,7 @@ class ZipKryoCompressor(maxDecompressedSize: Int) extends Transformer {
   override def toBinary(inputBuff: Array[Byte], outputBuff: ByteBuffer): Unit = {
     val deflater = new Deflater(Deflater.BEST_SPEED)
     val inputSize = inputBuff.length
-    outputBuff.order(ByteOrder.LITTLE_ENDIAN).putInt(inputSize)
+    putIntLE(outputBuff, inputSize)
     try {
       deflater.setInput(inputBuff)
       deflater.finish()
@@ -172,7 +195,7 @@ class ZipKryoCompressor(maxDecompressedSize: Int) extends Transformer {
 
   override def fromBinary(inputBuff: ByteBuffer): Array[Byte] = {
     val inflater = new Inflater()
-    val size = inputBuff.order(ByteOrder.LITTLE_ENDIAN).getInt()
+    val size = getIntLE(inputBuff)
     validateSize(size)
     val outputBuff = new Array[Byte](size)
     inflater.setInput(inputBuff)
@@ -223,7 +246,7 @@ class KryoCryptographer(key: Array[Byte], mode: String, ivLength: Int) extends T
     val parameterSpec = new GCMParameterSpec(AuthTagLength, iv)
     cipher.init(Cipher.ENCRYPT_MODE, keySpec, parameterSpec)
     // concat IV length, IV and ciphertext
-    outputBuff.putInt(iv.length)
+    putIntBE(outputBuff, iv.length)
     outputBuff.put(iv)
     cipher.doFinal(ByteBuffer.wrap(inputBuff), outputBuff)
   }
@@ -235,7 +258,7 @@ class KryoCryptographer(key: Array[Byte], mode: String, ivLength: Int) extends T
   override def fromBinary(inputBuff: ByteBuffer): Array[Byte] = {
     val cipher = Cipher.getInstance(mode)
     // extract IV length, IV and ciphertext
-    val ivLength = inputBuff.getInt()
+    val ivLength = getIntBE(inputBuff)
     if (ivLength < 12 || ivLength >= 16) { // check input parameter to protect against attacks
       throw new IllegalStateException("invalid iv length")
     }
