@@ -12,16 +12,16 @@ import scala.collection.immutable.{HashMap, TreeMap}
 object TransformationSerializationTest {
   private val defaultConfig =
     """
-      |scala-kryo-serializer {
+      |scala-kryo-serialization {
       |  type = "nograph"
       |  id-strategy = "incremental"
       |  kryo-reference-map = false
       |  buffer-size = 65536
-      |  post-serializer-transformations = off
+      |  post-serialization-transformations = off
       |  implicit-registration-logging = true
       |  encryption {
       |    aes {
-      |      key-provider = "io.altoo.serializer.kryo.scala.DefaultKeyProvider"
+      |      key-provider = "io.altoo.serialization.kryo.scala.DefaultKeyProvider"
       |      mode = "AES/GCM/NoPadding"
       |      iv-length = 12
       |      password = "j68KkRjq21ykRGAQ"
@@ -32,17 +32,17 @@ object TransformationSerializationTest {
       |""".stripMargin
 }
 
-class ZipTransformationserializerTest extends TransformationSerializationTest("Zip", "scala-kryo-serializer.post-serializer-transformations = deflate")
-class Lz4TransformationserializerTest extends TransformationSerializationTest("LZ4", "scala-kryo-serializer.post-serializer-transformations = lz4")
-class AESTransformationserializerTest extends TransformationSerializationTest("AES", "scala-kryo-serializer.post-serializer-transformations = aes")
-class ZipAESTransformationserializerTest extends TransformationSerializationTest("ZipAES", """scala-kryo-serializer.post-serializer-transformations = "deflate,aes"""")
-class LZ4AESTransformationserializerTest extends TransformationSerializationTest("LZ4AES", """scala-kryo-serializer.post-serializer-transformations = "lz4,aes"""")
+class ZipTransformationserializerTest extends TransformationSerializationTest("Zip", "scala-kryo-serialization.post-serialization-transformations = deflate")
+class Lz4TransformationserializerTest extends TransformationSerializationTest("LZ4", "scala-kryo-serialization.post-serialization-transformations = lz4")
+class AESTransformationserializerTest extends TransformationSerializationTest("AES", "scala-kryo-serialization.post-serialization-transformations = aes")
+class ZipAESTransformationserializerTest extends TransformationSerializationTest("ZipAES", """scala-kryo-serialization.post-serialization-transformations = "deflate,aes"""")
+class LZ4AESTransformationserializerTest extends TransformationSerializationTest("LZ4AES", """scala-kryo-serialization.post-serialization-transformations = "lz4,aes"""")
 class OffTransformationserializerTest extends TransformationSerializationTest("Off", "")
-class UnsafeTransformationserializerTest extends TransformationSerializationTest("Unsafe", "scala-kryo-serializer.use-unsafe = true")
+class UnsafeTransformationserializerTest extends TransformationSerializationTest("Unsafe", "scala-kryo-serialization.use-unsafe = true")
 class UnsafeLZ4TransformationserializerTest extends TransformationSerializationTest("UnsafeLZ4",
       """
-    |scala-kryo-serializer.use-unsafe = true
-    |scala-kryo-serializer.post-serializer-transformations = lz4
+    |scala-kryo-serialization.use-unsafe = true
+    |scala-kryo-serialization.post-serialization-transformations = lz4
     """.stripMargin)
 
 //fails for scala 3
