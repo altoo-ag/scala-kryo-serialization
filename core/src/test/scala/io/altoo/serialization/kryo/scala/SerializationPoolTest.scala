@@ -24,7 +24,7 @@ abstract class SerializationPoolTest(poolType: String) extends AnyFlatSpec with 
 
   import scala.concurrent.ExecutionContext.Implicits.global
 
-  private val config = ConfigFactory.parseString(s"scala-kryo-serialization.pool-type=$poolType").withFallback(ConfigFactory.defaultReference())
+  private val config = ConfigFactory.parseString(s"scala-kryo-serialization.serializer-cache=$poolType").withFallback(ConfigFactory.defaultReference())
   private val serializer = new ScalaKryoSerializer(config, getClass.getClassLoader)
 
   it should "provide a separate instance per thread/accessor" in {
