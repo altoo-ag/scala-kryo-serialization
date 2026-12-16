@@ -73,7 +73,7 @@ private[kryo] abstract class KryoSerializer(config: Config, classLoader: ClassLo
         case Success(clazz) if classOf[DefaultKeyProvider].isAssignableFrom(clazz) => clazz.asSubclass(classOf[DefaultKeyProvider])
         case Success(clazz)                                                        =>
           log.error("Configured class {} does not extend DefaultKeyProvider", clazz)
-          throw new IllegalStateException(s"Configured class $clazz does not extend DefaultKryoInitializer")
+          throw new IllegalStateException(s"Configured class $clazz does not extend DefaultKeyProvider")
         case Failure(e) =>
           log.error("Class could not be loaded: {} ", c.keyProvider)
           throw e
