@@ -53,6 +53,17 @@ class CompressionSizeLimitTest extends AnyFlatSpec with Matchers {
     compressor.fromBinary(ByteBuffer.wrap(patchSize(compressed, raw.length - 1)))
   }
 
+  private def settingsWith(overrides: String): KryoSerializationSettings = {
+    val config = ConfigFactory.parseString(
+      s"""
+         |scala-kryo-serialization {
+         |  $overrides
+         |}
+         |""".stripMargin,
+    ).withFallback(ConfigFactory.defaultReference())
+    new KryoSerializationSettings(config.getConfig("scala-kryo-serialization"))
+  }
+
   "LZ4KryoCompressor" should "roundtrip payloads within the limit" in roundTrip(new LZ4KryoCompressor(1024))
   it should "reject hostile and negative declared sizes" in rejectHostileHeader(new LZ4KryoCompressor(1024))
   it should "reject honest payloads above the limit" in rejectHonestOversize(new LZ4KryoCompressor(Int.MaxValue), new LZ4KryoCompressor(128))
@@ -72,6 +83,28 @@ class CompressionSizeLimitTest extends AnyFlatSpec with Matchers {
   it should "reject declared sizes smaller than the decompressed content" in rejectUndersizedDeclaration(new ZipKryoCompressor(-1))
   it should "allow any size when the limit is disabled" in roundTrip(new ZipKryoCompressor(-1))
 
+  "limit settings parsing" should "accept infinite and inf as unlimited" in {
+    val settings = settingsWith(
+      """
+        |max-buffer-size = infinite
+        |max-decompressed-size = inf
+        |""".stripMargin,
+    )
+    settings.maxBufferSize shouldBe -1
+    settings.maxDecompressedSize shouldBe -1
+  }
+
+  it should "keep numeric values unchanged" in {
+    val settings = settingsWith(
+      """
+        |max-buffer-size = -1
+        |max-decompressed-size = 64
+        |""".stripMargin,
+    )
+    settings.maxBufferSize shouldBe -1
+    settings.maxDecompressedSize shouldBe 64
+  }
+
   "configured serializer" should "apply the limit on deserialization" in {
     val config = ConfigFactory.parseString(
       """
@@ -85,5 +118,19 @@ class CompressionSizeLimitTest extends AnyFlatSpec with Matchers {
 
     val serialized = serializer.serialize(List(1 to 64: _*)).get
     serializer.deserialize[List[Int]](serialized) shouldBe a[util.Failure[?]]
+  }
+  it should "accept infinite as unlimited decompressed size" in {
+    val config = ConfigFactory.parseString(
+      """
+        |scala-kryo-serialization {
+        |  post-serialization-transformations = lz4
+        |  max-decompressed-size = infinite
+        |}
+        |""".stripMargin,
+    ).withFallback(ConfigFactory.defaultReference())
+    val serializer = new ScalaKryoSerializer(config, getClass.getClassLoader)
+
+    val serialized = serializer.serialize(List(1 to 64: _*)).get
+    serializer.deserialize[List[Int]](serialized) shouldBe a[util.Success[?]]
   }
 }
