@@ -111,9 +111,13 @@ class LZ4KryoCompressor(maxDecompressedSize: Int) extends Transformer {
     // the first 4 bytes are the original size
     val size = inputBuff.order(ByteOrder.LITTLE_ENDIAN).getInt
     validateSize(size)
-    val lz4 = lz4factory.fastDecompressor()
+    // the safe decompressor bounds the output by the declared size, the fast one trusts it and
+    // would overflow the buffer for hostile payloads declaring less than they decompress to
+    val lz4 = lz4factory.safeDecompressor()
     val outputBuff = new Array[Byte](size)
-    lz4.decompress(inputBuff, ByteBuffer.wrap(outputBuff))
+    val written = lz4.decompress(inputBuff, inputBuff.position(), inputBuff.remaining(), ByteBuffer.wrap(outputBuff), 0, size)
+    if (written != size)
+      throw new IllegalArgumentException(s"Decompressed $written bytes but declared decompressed size was $size")
     outputBuff
   }
 }
@@ -168,8 +172,13 @@ class ZipKryoCompressor(maxDecompressedSize: Int) extends Transformer {
     validateSize(size)
     val outputBuff = new Array[Byte](size)
     inflater.setInput(inputBuff)
-    inflater.inflate(ByteBuffer.wrap(outputBuff))
+    val written = inflater.inflate(ByteBuffer.wrap(outputBuff))
+    val complete = inflater.finished
     inflater.end()
+    if (written != size)
+      throw new IllegalArgumentException(s"Decompressed $written bytes but declared decompressed size was $size")
+    if (!complete)
+      throw new IllegalArgumentException(s"Declared decompressed size $size is smaller than the compressed payload")
     outputBuff
   }
 }

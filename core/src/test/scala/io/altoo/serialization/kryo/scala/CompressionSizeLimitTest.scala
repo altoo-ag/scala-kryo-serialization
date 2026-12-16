@@ -1,6 +1,7 @@
 package io.altoo.serialization.kryo.scala
 
 import com.typesafe.config.ConfigFactory
+import net.jpountz.lz4.LZ4Exception
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -38,14 +39,37 @@ class CompressionSizeLimitTest extends AnyFlatSpec with Matchers {
     an[IllegalArgumentException] should be thrownBy limited.fromBinary(ByteBuffer.wrap(compressed))
   }
 
+  private def rejectOversizedDeclaration(compressor: Transformer): Unit = {
+    val raw = payload.getBytes("UTF-8")
+    val compressed = compressor.toBinary(raw)
+    an[IllegalArgumentException] should be thrownBy
+    compressor.fromBinary(ByteBuffer.wrap(patchSize(compressed, raw.length + 1)))
+  }
+
+  private def rejectUndersizedDeclaration(compressor: Transformer): Unit = {
+    val raw = payload.getBytes("UTF-8")
+    val compressed = compressor.toBinary(raw)
+    an[IllegalArgumentException] should be thrownBy
+    compressor.fromBinary(ByteBuffer.wrap(patchSize(compressed, raw.length - 1)))
+  }
+
   "LZ4KryoCompressor" should "roundtrip payloads within the limit" in roundTrip(new LZ4KryoCompressor(1024))
   it should "reject hostile and negative declared sizes" in rejectHostileHeader(new LZ4KryoCompressor(1024))
   it should "reject honest payloads above the limit" in rejectHonestOversize(new LZ4KryoCompressor(Int.MaxValue), new LZ4KryoCompressor(128))
+  it should "reject declared sizes exceeding the decompressed content" in rejectOversizedDeclaration(new LZ4KryoCompressor(-1))
+  it should "reject declared sizes smaller than the decompressed content" in {
+    val raw = payload.getBytes("UTF-8")
+    val compressed = new LZ4KryoCompressor(-1).toBinary(raw)
+    an[LZ4Exception] should be thrownBy
+    new LZ4KryoCompressor(-1).fromBinary(ByteBuffer.wrap(patchSize(compressed, raw.length - 1)))
+  }
   it should "allow any size when the limit is disabled" in roundTrip(new LZ4KryoCompressor(-1))
 
   "ZipKryoCompressor" should "roundtrip payloads within the limit" in roundTrip(new ZipKryoCompressor(1024))
   it should "reject hostile and negative declared sizes" in rejectHostileHeader(new ZipKryoCompressor(1024))
   it should "reject honest payloads above the limit" in rejectHonestOversize(new ZipKryoCompressor(Int.MaxValue), new ZipKryoCompressor(128))
+  it should "reject declared sizes exceeding the decompressed content" in rejectOversizedDeclaration(new ZipKryoCompressor(-1))
+  it should "reject declared sizes smaller than the decompressed content" in rejectUndersizedDeclaration(new ZipKryoCompressor(-1))
   it should "allow any size when the limit is disabled" in roundTrip(new ZipKryoCompressor(-1))
 
   "configured serializer" should "apply the limit on deserialization" in {
