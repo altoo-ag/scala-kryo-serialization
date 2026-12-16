@@ -20,8 +20,10 @@ package io.altoo.serialization.kryo.scala.serializer
 
 import com.esotericsoftware.kryo.kryo5.Registration
 import com.esotericsoftware.kryo.kryo5.util.DefaultClassResolver
+import org.slf4j.LoggerFactory
 
 class KryoClassResolver(val logImplicits: Boolean) extends DefaultClassResolver {
+  private val log = LoggerFactory.getLogger(getClass)
   override def registerImplicit(typ: Class[?]): Registration = {
     if (kryo.isRegistrationRequired) {
       throw new IllegalArgumentException("Class is not registered: " + typ.getName
@@ -44,9 +46,9 @@ class KryoClassResolver(val logImplicits: Boolean) extends DefaultClassResolver 
     if (logImplicits) {
       val registration = kryo.getRegistration(typ)
       if (registration.getId == DefaultClassResolver.NAME)
-        println("Implicitly registered class " + typ.getName)
+        log.info("Implicitly registered class {}", typ.getName)
       else
-        println("Implicitly registered class with id: " + typ.getName + "=" + registration.getId)
+        log.info("Implicitly registered class with id: {}={}", typ.getName, registration.getId)
     }
     implicitRegistration
   }

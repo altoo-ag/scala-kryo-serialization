@@ -14,7 +14,7 @@ import scala.reflect.ClassTag
  * Previous versions used org.agrona.concurrent.ManyToManyConcurrentArrayQueue - but hard to measure performance gain over ArrayBlockingQueue ->not worth the extra dependency.
  */
 class DefaultQueueBuilder {
-  // must have empty default constructor for backwards compatability
+  // must have empty default constructor for backwards compatibility
 
   protected val log: Logger = LoggerFactory.getLogger(getClass)
 

@@ -91,11 +91,11 @@ private[kryo] abstract class KryoSerializer(config: Config, classLoader: ClassLo
         case Some(es) if es.aesMode.contains("GCM") =>
           Some(new KryoCryptographer(aesKeyProviderClass.get.getDeclaredConstructor().newInstance().aesKey(config.getConfig(configKey)), es.aesMode, es.aesIvLength))
         case Some(es) =>
-          throw new Exception(s"Mode ${es.aesMode} is not supported for 'aes'")
+          throw new IllegalStateException(s"Mode ${es.aesMode} is not supported for 'aes'")
         case None =>
-          throw new Exception("Encryption transformation selected but encryption has not been configured")
+          throw new IllegalStateException("Encryption transformation selected but encryption has not been configured")
       }
-    case x => throw new Exception(s"Could not recognise the transformer: [$x]")
+    case x => throw new IllegalStateException(s"Could not recognise the transformer: [$x]")
   }
 
   private val kryoTransformer = new KryoTransformer(settings.postSerTransformations.split(",").toList.flatMap(transform(_).toList))
@@ -209,7 +209,7 @@ private[kryo] abstract class KryoSerializer(config: Config, classLoader: ClassLo
         ReflectionHelper.getClassFor(classname, classLoader) match {
           case Success(clazz) => kryo.register(clazz)
           case Failure(e)     =>
-            log.warn("Class could not be loaded and/or registered: {} ", classname)
+            log.error("Class could not be loaded and/or registered: {} ", classname)
             throw e
         }
       }
