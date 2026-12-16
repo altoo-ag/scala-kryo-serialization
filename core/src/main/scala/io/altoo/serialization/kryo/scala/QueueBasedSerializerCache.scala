@@ -26,10 +26,11 @@ private[kryo] class QueueBasedSerializerCache(settings: KryoSerializationSetting
   override def fetch(): KryoSerializerBackend = {
     pool.poll() match {
       case null =>
-        if (log.isDebugEnabled()) {
-          val serializersAlive = serializersAliveCount.incrementAndGet()
+        // count unconditionally so the metric stays correct when log levels are toggled at runtime -
+        // the atomic increment is negligible next to constructing a serializer
+        val serializersAlive = serializersAliveCount.incrementAndGet()
+        if (log.isDebugEnabled())
           log.debug("Create new serializer since no serializer in pool. Serializers alive:{}", serializersAlive)
-        }
         newInstance()
       case o => o
     }
@@ -37,9 +38,10 @@ private[kryo] class QueueBasedSerializerCache(settings: KryoSerializationSetting
 
   override def release(o: KryoSerializerBackend): Unit = {
     val stored = pool.offer(o)
-    if (!stored && log.isDebugEnabled()) {
+    if (!stored) {
       val serializersAlive = serializersAliveCount.decrementAndGet()
-      log.debug("Dispose serializer since pool is full/not accepting. Serializers alive:{}", serializersAlive)
+      if (log.isDebugEnabled())
+        log.debug("Dispose serializer since pool is full/not accepting. Serializers alive:{}", serializersAlive)
     }
   }
 
