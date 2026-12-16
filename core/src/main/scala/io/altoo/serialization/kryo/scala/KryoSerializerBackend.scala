@@ -33,7 +33,7 @@ private[kryo] class KryoSerializerBackend(val kryo: Kryo, val bufferSize: Int, v
       buffer.toBytes // creates new byte[]
     } catch {
       case e: StackOverflowError if !kryo.getReferences => // when configured with "nograph" serialization can fail with stack overflow
-        log.error(s"Could not serialize class with potentially circular references: $classLoader", e)
+        log.error(s"Could not serialize class with potentially circular references: $obj", e)
         throw new RuntimeException("Could not serialize class with potential circular references: " + obj)
     } finally {
       buffer.reset()
