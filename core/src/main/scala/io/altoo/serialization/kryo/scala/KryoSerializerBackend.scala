@@ -6,6 +6,7 @@ import com.esotericsoftware.kryo.kryo5.unsafe.{UnsafeInput, UnsafeOutput}
 import org.slf4j.Logger
 
 import java.nio.ByteBuffer
+import scala.util.{Failure, Success}
 
 private[kryo] class KryoSerializerBackend(val kryo: Kryo, val bufferSize: Int, val maxBufferSize: Int, val useManifest: Boolean, val useUnsafe: Boolean)(log: Logger,
     classLoader: ClassLoader) {
@@ -81,10 +82,13 @@ private[kryo] class KryoSerializerBackend(val kryo: Kryo, val bufferSize: Int, v
     val buffer = getInput(buf)
     try {
       if (useManifest) {
-        val clazz = manifest.flatMap(ReflectionHelper.getClassFor(_, classLoader).toOption)
-        clazz match {
-          case Some(c) => kryo.readObject(buffer, c)
-          case _       => throw new RuntimeException("Object of unknown class cannot be deserialized")
+        manifest match {
+          case Some(m) =>
+            ReflectionHelper.getClassFor(m, classLoader) match {
+              case Success(clazz) => kryo.readObject(buffer, clazz).asInstanceOf[AnyRef]
+              case Failure(e)     => throw new RuntimeException(s"Manifest class $m could not be loaded", e)
+            }
+          case None => throw new RuntimeException("Object of unknown class cannot be deserialized")
         }
       } else {
         kryo.readClassAndObject(buffer)

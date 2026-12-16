@@ -150,8 +150,17 @@ private[kryo] abstract class KryoSerializer(config: Config, classLoader: ClassLo
     try {
       if (kryoTransformer.isIdentity) {
         ser.fromBinary(buf, manifest)
+      } else if (useManifest) {
+        manifest match {
+          case Some(m) =>
+            ReflectionHelper.getClassFor(m, classLoader) match {
+              case Success(clazz) => ser.fromBinary(kryoTransformer.fromBinary(buf), Some(clazz))
+              case Failure(e)     => throw new RuntimeException(s"Manifest class $m could not be loaded", e)
+            }
+          case None => ser.fromBinary(kryoTransformer.fromBinary(buf), None)
+        }
       } else {
-        ser.fromBinary(kryoTransformer.fromBinary(buf), manifest.flatMap(ReflectionHelper.getClassFor(_, classLoader).toOption))
+        ser.fromBinary(kryoTransformer.fromBinary(buf), None)
       }
     } finally {
       serializerPool.release(ser)
