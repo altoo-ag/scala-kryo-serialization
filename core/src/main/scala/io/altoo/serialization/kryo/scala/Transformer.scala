@@ -155,11 +155,15 @@ class ZipKryoCompressor(maxDecompressedSize: Int) extends Transformer {
     val deflater = new Deflater(Deflater.BEST_SPEED)
     val inputSize = inputBuff.length
     outputBuff.order(ByteOrder.LITTLE_ENDIAN).putInt(inputSize)
-
-    deflater.setInput(inputBuff)
-    deflater.finish()
-    deflater.deflate(outputBuff)
-    deflater.end()
+    try {
+      deflater.setInput(inputBuff)
+      deflater.finish()
+      // a full output buffer makes deflate return 0 without error - bailing out instead of silently truncating the stream
+      while (!deflater.finished) {
+        if (deflater.deflate(outputBuff) == 0 && !deflater.finished)
+          throw new RuntimeException(s"Compression failed for input buffer size: ${inputBuff.length} and output buffer size: ${outputBuff.capacity()}")
+      }
+    } finally deflater.end()
   }
 
   override def fromBinary(inputBuff: Array[Byte]): Array[Byte] = {

@@ -6,6 +6,7 @@ import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
 import java.nio.ByteBuffer
+import java.util.Random
 
 class CompressionSizeLimitTest extends AnyFlatSpec with Matchers {
   behavior of "compression transformer size limit"
@@ -46,6 +47,18 @@ class CompressionSizeLimitTest extends AnyFlatSpec with Matchers {
     compressor.fromBinary(ByteBuffer.wrap(patchSize(compressed, raw.length + 1)))
   }
 
+  private def rejectInsufficientOutputBuffer(compressor: Transformer): Unit = {
+    val raw = new Array[Byte](64 * 1024)
+    new Random(42).nextBytes(raw)
+    a[RuntimeException] should be thrownBy compressor.toBinary(raw, ByteBuffer.allocate(1024))
+
+    // an exactly sized buffer still compresses and roundtrips
+    val bigEnough = ByteBuffer.allocate(compressor.toBinary(raw).length)
+    compressor.toBinary(raw, bigEnough)
+    bigEnough.flip()
+    compressor.fromBinary(bigEnough) shouldBe raw
+  }
+
   private def rejectUndersizedDeclaration(compressor: Transformer): Unit = {
     val raw = payload.getBytes("UTF-8")
     val compressed = compressor.toBinary(raw)
@@ -75,6 +88,7 @@ class CompressionSizeLimitTest extends AnyFlatSpec with Matchers {
     new LZ4KryoCompressor(-1).fromBinary(ByteBuffer.wrap(patchSize(compressed, raw.length - 1)))
   }
   it should "allow any size when the limit is disabled" in roundTrip(new LZ4KryoCompressor(-1))
+  it should "reject payloads exceeding the output buffer" in rejectInsufficientOutputBuffer(new LZ4KryoCompressor(-1))
 
   "ZipKryoCompressor" should "roundtrip payloads within the limit" in roundTrip(new ZipKryoCompressor(1024))
   it should "reject hostile and negative declared sizes" in rejectHostileHeader(new ZipKryoCompressor(1024))
@@ -82,6 +96,7 @@ class CompressionSizeLimitTest extends AnyFlatSpec with Matchers {
   it should "reject declared sizes exceeding the decompressed content" in rejectOversizedDeclaration(new ZipKryoCompressor(-1))
   it should "reject declared sizes smaller than the decompressed content" in rejectUndersizedDeclaration(new ZipKryoCompressor(-1))
   it should "allow any size when the limit is disabled" in roundTrip(new ZipKryoCompressor(-1))
+  it should "reject payloads exceeding the output buffer" in rejectInsufficientOutputBuffer(new ZipKryoCompressor(-1))
 
   "limit settings parsing" should "accept infinite and inf as unlimited" in {
     val settings = settingsWith(
