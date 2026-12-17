@@ -39,7 +39,7 @@ We provide several versions of the library:
 
 | Version | Compatibility | Kryo used  | Available Scala Versions | Tested with                                           |
 |---------|---------------|------------|--------------------------|-------------------------------------------------------|
-| v1.6.x  | JDK >= 17     | Kryo-5.7.1 | 2.13,3                   | JDK: OpenJdk17,21,25,26  Scala: 2.13.16,3.3.9         |
+| v1.6.x  | JDK >= 17     | Kryo-5.7.1 | 2.13,3                   | JDK: OpenJdk17,21,25,26  Scala: 2.13.18,3.3.9         |
 | v1.5.x  | JDK >= 17     | Kryo-5.6.2 | 2.13,3                   | JDK: OpenJdk17,21,25     Scala: 2.13.16,3.3.8         |
 | v1.4.x  | JDK >= 11     | Kryo-5.6.2 | 2.12,2.13,3              | JDK: OpenJdk11,17,21,25  Scala: 2.12.20,2.13.16,3.3.7 |
 | v1.3.x  | JDK >= 11     | Kryo-5.6.2 | 2.12,2.13,3              | JDK: OpenJdk11,17,21,25  Scala: 2.12.20,2.13.16,3.3.7 |
