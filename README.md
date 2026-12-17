@@ -224,6 +224,15 @@ class XyzKryoInitializer extends DefaultKryoInitializer {
 Use the `register(kryo)` variant since it registers the wrapper classes in a fixed order, keeping
 registration ids stable across JDK versions (unlike the deprecated `registerSerializers`).
 
+Compressed payload size limit
+-----------------------------
+
+When a compression transformation (`lz4` or `deflate`) is configured, the size header of a compressed
+payload is validated against `max-decompressed-size` before any decompression buffer is allocated.
+This protects against hostile payloads declaring an inflated decompressed size to exhaust memory
+(decompression bombs). The default of 16MB (since 1.6.0) is conservative - raise it to at least the
+size of your largest expected message, or set it to `infinite` to disable the limit.
+
 How to configure and customize encryption
 -----------------------------------------
 
