@@ -109,7 +109,7 @@ private[kryo] abstract class KryoSerializer(config: Config, classLoader: ClassLo
       case "queue"       => new QueueBasedSerializerCache(settings, classLoader, newInstance)
       case "threadlocal" => new ThreadLocalSerializerCache(settings, classLoader, newInstance)
       case "nocache"     => new NoCacheSerializerCache(settings, classLoader, newInstance)
-      case o             => throw new Exception(s"$o is no supported serializer cache.")
+      case o             => throw new IllegalStateException(s"$o is no supported serializer cache.")
     }
   }
 
